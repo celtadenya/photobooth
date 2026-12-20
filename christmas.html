@@ -28,6 +28,11 @@
   h1 { font: 400 clamp(40px, 4.8vw, 60px)/.92 "Pinyon Script", "Snell Roundhand", cursive; margin: 0; }
   h1 span { display: block; padding-left: 1.1em; }
   .tagline { margin: 12px 0 34px; color: var(--soft); max-width: 32ch; }
+  /* Di HP: strip menempel di atas layar, jadi perubahannya langsung kelihatan */
+  @media (max-width: 659px) {
+    .stage { position: sticky; top: 0; z-index: 2; height: 54svh; padding: 46px 16px 14px; gap: 18px; box-shadow: 0 6px 14px rgb(50 35 15 / .18); }
+    .print { height: 100%; min-height: 0; }
+  }
   @media (min-width: 660px) {
     main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .stage { order: 2; position: sticky; top: 0; height: 100vh; }
@@ -95,12 +100,12 @@
     </fieldset>
 
     <div class="row">
-      <button class="btn main" id="saveStory">Save for Stories</button>
-      <button class="btn main" id="saveStrip">Save bookmark</button>
+      <button class="btn main" id="saveStrip">Save to print</button>
+      <button class="btn main" id="saveStory">Save to share</button>
       <button class="btn" id="shuffle">Develop it again</button>
     </div>
     <p id="status" role="status"></p>
-    <p class="note">Your photos stay on your device. Print the bookmark 3 × 6 inches, fold it down the middle and glue. Made by <a href="https://instagram.com/celtadenyaa" style="color: inherit">@celtadenyaa</a>.</p>
+    <p class="note">Your photos stay on your device. "Save to print" gives you both sides to print at 3 × 6 inches, fold and glue. "Save to share" makes a picture for Instagram. Made by <a href="https://instagram.com/celtadenyaa" style="color: inherit">@celtadenyaa</a>.</p>
   </section>
 </main>
 
