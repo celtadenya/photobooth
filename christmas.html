@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas Photobooth Bookmark</title>
+<meta name="claude:search" content="The Christmas edition of a vintage film photobooth that turns four photos into a bookmark. Take four candid pictures with the camera, get a grainy black and white strip, and write a book and a Christmas note on the back. Cream linen with a pine garland, warm fairy lights and a cursive title. Save it as a fold-over gift bookmark or an Instagram Story. Also called a Christmas photo strip or photo card maker.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600&family=Archivo:wght@400;600&family=Pinyon+Script&family=Reenie+Beanie&display=swap">
+<style>
+  :root { color-scheme: light; --cream: #efe6d3; --ink: #231d17; --soft: #6b5f50; --pine: #263b2c; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 16px/1.5 Archivo, Helvetica, Arial, sans-serif; overflow-x: clip; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<style>
+  main { display: grid; min-height: 100vh; }
+  .stage { position: relative; display: flex; justify-content: center; align-items: center; gap: 26px; padding: 64px 16px 36px; overflow: hidden; }
+  #booth { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .print { position: relative; height: min(80vh, 740px); min-height: 520px; aspect-ratio: 1 / 4; box-shadow: 0 1px 2px rgb(50 35 15 / .4), 3px 10px 18px rgb(50 35 15 / .3); }
+  #front { cursor: pointer; transform: rotate(-1.4deg); }
+  #back { transform: rotate(2.2deg) translateY(10px); }
+  .controls { padding: 36px max(22px, 5vw) 44px; max-width: 560px; width: 100%; margin-inline: auto; }
+  h1 { font: 400 clamp(40px, 4.8vw, 60px)/.92 "Pinyon Script", "Snell Roundhand", cursive; margin: 0; }
+  h1 span { display: block; padding-left: 1.1em; }
+  .tagline { margin: 12px 0 34px; color: var(--soft); max-width: 32ch; }
+  @media (min-width: 660px) {
+    main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .stage { order: 2; position: sticky; top: 0; height: 100vh; }
+    .controls { align-self: center; }
+  }
+</style>
+<main>
+  <section class="stage" aria-label="Your photo strip">
+    <canvas id="booth" aria-hidden="true"></canvas>
+    <canvas class="print" id="front" width="480" height="1920" role="img" aria-label="Front of the strip. Tap it to open the camera."></canvas>
+    <canvas class="print" id="back" width="480" height="1920" role="img" aria-label="Back of the strip, with your handwritten book note."></canvas>
+  </section>
+
+  <style>
+    fieldset { border: 0; padding: 0; margin: 0 0 26px; }
+    legend, .label { font-size: 14px; color: var(--soft); padding: 0; margin-bottom: 4px; display: block; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
+    .btn { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; text-underline-offset: 5px; }
+    .btn:hover { text-decoration: underline; }
+    .btn[aria-pressed=true] { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; }
+    .btn.main { background: var(--pine); color: var(--cream); padding: 10px 20px; font-weight: 600; }
+    .btn.main:hover { background: #17271c; text-decoration: none; }
+    .text { width: 100%; min-height: 44px; background: none; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 6px 0; }
+    .tag { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--ink); }
+    .tag label { color: var(--soft); }
+    .tag .text { border: 0; }
+    .text::placeholder { color: var(--soft); }
+    input[type=range] { width: 100%; height: 40px; accent-color: var(--pine); margin: 0; }
+    .ends { display: flex; justify-content: space-between; font-size: 14px; }
+    .note { font-size: 14px; color: var(--soft); margin: 10px 0 0; max-width: 48ch; }
+    #status { min-height: 1.5em; margin: 10px 0 0; font-weight: 600; }
+    [hidden] { display: none !important; }
+  </style>
+  <section class="controls">
+    <h1>Christmas Photobooth <span>Bookmark</span></h1>
+    <p class="tagline">Four photographs on a strip, and a book for someone you love on the back.</p>
+
+    <fieldset>
+      <legend>Photographs</legend>
+      <div class="row">
+        <button class="btn main" id="camera">Step into the booth</button>
+        <button class="btn" id="redo" hidden>Redo the last one</button>
+        <button class="btn" id="reset">Start over</button>
+      </div>
+      <p class="note" id="cameraStatus" role="status"></p>
+      <input type="file" id="phoneCamera" accept="image/*" capture="user" hidden>
+    </fieldset>
+
+    <fieldset>
+      <legend>On the back</legend>
+      <div class="tag"><label for="to">To</label><input class="text" id="to" maxlength="24" placeholder="Their name" value="you"></div>
+      <input class="text" id="title" maxlength="44" aria-label="Book title" placeholder="Book title" value="A Christmas Carol">
+      <input class="text" id="author" maxlength="34" aria-label="Author" placeholder="Author" value="Charles Dickens">
+      <input class="text" id="note" maxlength="48" aria-label="Handwritten note" placeholder="A note" value="merry christmas, stay in and read">
+      <div class="tag"><label for="from">From</label><input class="text" id="from" maxlength="24" placeholder="Your name" value="me"></div>
+    </fieldset>
+
+    <fieldset><legend>Film</legend><div class="row" id="looks"></div></fieldset>
+    <fieldset><legend>Curtain</legend><div class="row" id="curtains"></div></fieldset>
+
+    <fieldset>
+      <label class="label" for="mess">How was the Christmas party?</label>
+      <input type="range" id="mess" min="0" max="10" value="4">
+      <div class="ends" aria-hidden="true"><span>Home by nine</span><span>Hot mess</span></div>
+    </fieldset>
+
+    <div class="row">
+      <button class="btn main" id="saveStory">Save for Stories</button>
+      <button class="btn main" id="saveStrip">Save bookmark</button>
+      <button class="btn" id="shuffle">Develop it again</button>
+    </div>
+    <p id="status" role="status"></p>
+    <p class="note">Your photos stay on your device. Print the bookmark 3 × 6 inches, fold it down the middle and glue. Made by <a href="https://instagram.com/celtadenyaa" style="color: inherit">@celtadenyaa</a>.</p>
+  </section>
+</main>
+
+<style>
+  dialog { border: 0; padding: 20px; width: min(94vw, 600px); max-height: 94vh; background: var(--ink); color: var(--cream); text-align: center; }
+  dialog::backdrop { background: rgb(35 29 23 / .72); }
+    dialog .btn.main { background: var(--cream); color: var(--ink); }
+  dialog .btn.main:hover { background: #fff; }
+  dialog .row { justify-content: center; margin-top: 14px; }
+  .booth { display: grid; grid-template-columns: 4fr 1.05fr; gap: 12px; }
+  #mini { width: 100%; display: block; }
+  .viewfinder { position: relative; }
+  video { width: 100%; aspect-ratio: 20 / 21; filter: grayscale(1) contrast(1.2); object-fit: cover; display: block; background: #000; }
+  #flash { position: absolute; inset: 0; background: #fffdf5; opacity: 0; pointer-events: none; }
+  #flash.on { animation: flash .5s ease-out; }
+  @keyframes flash { from { opacity: .85; } to { opacity: 0; } }
+  #count { position: absolute; inset: 0; display: grid; place-items: center; font: 600 130px/1 "Archivo Narrow", sans-serif; text-shadow: 0 4px 18px #000; }
+  #result { max-height: 68vh; max-width: 100%; margin: auto; display: block; }
+</style>
+<dialog id="cameraBox" aria-label="Camera">
+  <div class="booth">
+  <div class="viewfinder"><video id="video" playsinline muted></video><div id="flash"></div><div id="count" aria-live="assertive"></div></div>
+  <canvas id="mini" width="240" height="960" role="img" aria-label="Your strip so far"></canvas>
+  </div>
+  <p id="shots" style="margin:12px 0 0" role="status"></p>
+  <div class="row"><button class="btn main" id="shoot">Start</button><button class="btn" id="redoLive" hidden>Redo that one</button><button class="btn" id="closeCamera">Close</button></div>
+</dialog>
+<dialog id="resultBox" aria-label="Your picture">
+  <p style="margin-top:0">Press and hold the picture to save it. On a computer, right-click it.</p>
+  <img id="result" alt="Your finished picture">
+  <div class="row"><button class="btn" id="closeResult">Close</button></div>
+</dialog>
+
+<script>
+{
+  // ============================================================
+  // 1. DATA: semua pengaturan disimpan di sini
+  // ============================================================
+
+  // Jalan pintas supaya tidak perlu nulis document.getElementById terus
+  const $ = id => document.getElementById(id);
+
+  const front = $("front"); // sisi depan: foto
+  const back = $("back");   // sisi belakang: tulisan tangan
+
+  const RED = "#9c2029", INK = "#25242e", PAPER = "#fbf8f0";
+
+  // Pilihan film dan tirai. Mau nambah tombol? Tambah di sini, lalu atur efeknya
+  // di fungsi develop (film) atau drawCurtain (tirai).
+  const looks = { silver: "Black and white", flash: "Overexposed", sepia: "Sepia", colour: "Faded colour" };
+  const curtains = { linen: "Cream linen", pine: "Pine", cranberry: "Cranberry" };
+
+  // Ukuran foto di strip, dan posisi atas (y) keempat foto
+  const FRAME_W = 440, FRAME_H = 462;
+  const frameTops = [20, 492, 964, 1436];
+
+  // Dibalik seperti cermin atau tidak?
+  const MIRROR_LIVE = false; // live view di halaman ini. Hasil fotonya selalu ikut sama.
+  const MIRROR_PHONE = true; // foto dari aplikasi kamera HP, karena layarnya sudah seperti cermin
+
+  // state = kondisi aplikasi saat ini. Kalau isinya berubah, kita gambar ulang.
+  const state = {
+    photos: [null, null, null, null], // foto asli
+    edited: [null, null, null, null], // foto yang sudah "dicuci" jadi film
+    look: "silver",
+    curtain: "linen",
+    mess: 4,
+    seed: 3,
+  };
+
+  let downloads = null; // alat simpan file, cuma ada kalau dibuka di Claude
+  let stream = null;    // aliran video dari kamera
+  let phoneMode = false; // true = pakai aplikasi kamera HP, satu foto setiap kali
+  let finished = false;  // true = empat foto baru saja lengkap di dalam bilik
+
+  // ============================================================
+  // 2. ALAT BANTU KECIL
+  // ============================================================
+
+  // Bikin angka acak yang bisa diulang. Seed sama = hasil acaknya sama,
+  // jadi noda lipstiknya tidak loncat-loncat setiap kamu ngetik.
+  function makeRandom(seed) {
+    return function () {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+  }
+
+  // Bikin canvas kosong yang tidak kelihatan di layar (meja kerja sementara)
+  function newCanvas(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+
+  // Tampilkan pesan singkat di bawah tombol simpan
+  function say(message) {
+    $("status").textContent = message;
+  }
+
+  // ============================================================
+  // 3. BILIK FOTO: tirai dan hiasan
+  // Semua fungsi menerima g (kuasnya), jadi bisa dipakai di canvas mana saja
+  // ============================================================
+
+  // Tirai kain. size = besar lipatannya (1 = normal)
+  function drawCurtain(g, w, h, kind, size) {
+    g.fillStyle = { linen: "#e9dfca", pine: "#4a5f4c", cranberry: "#7c2a30", mocha: "#6f5443" }[kind];
+    g.fillRect(0, 0, w, h);
+
+    // Lipatan kain: tiga gelombang ditumpuk supaya jaraknya tidak sama,
+    // karena kain asli tidak pernah rapi seperti pola
+    for (let x = 0; x < w; x += 1) {
+      const t = x / size;
+      const wave = Math.sin(t / 15 + Math.sin(t / 47) * 2.2) * 0.55
+                 + Math.sin(t / 6.5 + Math.sin(t / 29) * 1.6) * 0.2
+                 + Math.sin(t / 71 + 1) * 0.25;
+      g.fillStyle = wave < 0 ? `rgba(70,48,22,${-wave * 0.3})` : `rgba(255,252,242,${wave * 0.34})`;
+      g.fillRect(x, 0, 1, h);
+    }
+
+    // Tekstur benang: titik-titik halus, dibuat kecil lalu diulang
+    const tile = newCanvas(160, 160);
+    const t = tile.getContext("2d");
+    const random = makeRandom(17);
+    for (let i = 0; i < 5200; i++) {
+      t.fillStyle = random() < 0.5 ? "rgba(70,48,22,.07)" : "rgba(255,255,255,.1)";
+      if (random() < 0.5) t.fillRect(random() * 160, random() * 160, 1, 2 + random() * 5);
+      else t.fillRect(random() * 160, random() * 160, 2 + random() * 5, 1);
+    }
+    g.fillStyle = g.createPattern(tile, "repeat");
+    g.fillRect(0, 0, w, h);
+  }
+
+  // Satu ranting cemara: batang tipis, lalu ratusan jarum di kiri dan kanannya
+  function drawSprig(g, x, y, length, angle, random) {
+    const greens = ["#23352a", "#31483a", "#456047", "#5d7558", "#7c8f6c"];
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.lineCap = "round";
+    g.strokeStyle = "#5b4630";
+    g.lineWidth = length * 0.022;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.quadraticCurveTo(length * 0.5, length * 0.06, length, 0);
+    g.stroke();
+
+    for (let i = 0; i < 120; i++) {
+      const t = i / 120;                                 // 0 = pangkal, 1 = ujung
+      const side = random() < 0.5 ? -1 : 1;
+      const needle = length * (0.3 - t * 0.17) * (0.7 + random() * 0.5); // makin ke ujung makin pendek
+      const lean = side * (0.45 + random() * 0.5);
+      const sx = t * length, sy = Math.sin(t * Math.PI) * length * 0.03;
+      g.strokeStyle = greens[Math.floor(random() * greens.length)];
+      g.lineWidth = length * (0.008 + random() * 0.007);
+      g.beginPath();
+      g.moveTo(sx, sy);
+      g.lineTo(sx + Math.cos(lean) * needle, sy + Math.sin(lean) * needle);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // Buah beri merah kecil, dengan satu titik cahaya
+  function drawBerry(g, x, y, r) {
+    const skin = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    skin.addColorStop(0, "#d8757a");
+    skin.addColorStop(0.35, "#a3262f");
+    skin.addColorStop(1, "#5e1219");
+    g.fillStyle = skin;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // Lampu kecil yang hangat: lingkaran cahaya besar, lalu titik terang di tengah
+  function drawLight(g, x, y, r) {
+    const glow = g.createRadialGradient(x, y, 0, x, y, r * 6);
+    glow.addColorStop(0, "rgba(255,214,130,.85)");
+    glow.addColorStop(0.3, "rgba(255,200,110,.3)");
+    glow.addColorStop(1, "rgba(255,200,110,0)");
+    g.fillStyle = glow;
+    g.fillRect(x - r * 6, y - r * 6, r * 12, r * 12);
+    g.fillStyle = "#fffbea";
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // Untaian cemara di atas tirai. size = besarnya (1 = normal)
+  function drawGarland(g, w, size) {
+    const random = makeRandom(25);
+    // Garis untaiannya: turun sedikit di tengah, seperti digantung di dua ujung
+    const hang = x => (6 + Math.sin((x / w) * Math.PI) * 24) * size;
+
+    g.save();
+    g.shadowColor = "rgba(50,35,15,.35)";
+    g.shadowBlur = 8 * size;
+    g.shadowOffsetY = 5 * size;
+    for (let x = -30 * size; x < w + 30 * size; x += 15 * size) {
+      const right = random() < 0.5; // ranting menghadap kanan atau kiri
+      const droop = 0.1 + random() * 0.75;
+      drawSprig(g, x, hang(x) - random() * 12 * size, (54 + random() * 34) * size, right ? droop : Math.PI - droop, random);
+    }
+    g.restore();
+
+    for (let x = 34 * size; x < w; x += (88 + random() * 50) * size) { // beri, dua-tiga sekelompok
+      const y = hang(x) + random() * 9 * size;
+      drawBerry(g, x, y, 5 * size);
+      drawBerry(g, x + 9 * size, y + 4 * size, 4.6 * size);
+      if (random() < 0.6) drawBerry(g, x + 3 * size, y + 9 * size, 4.4 * size);
+    }
+    for (let x = 12 * size; x < w; x += (40 + random() * 26) * size) {
+      drawLight(g, x, hang(x) + (4 + random() * 34) * size, 2.4 * size);
+    }
+  }
+
+  // Gambar bilik di belakang strip
+  function drawBooth() {
+    const booth = $("booth");
+    const ratio = Math.min(2, window.devicePixelRatio || 1); // supaya tajam di layar HP
+    const w = booth.clientWidth, h = booth.clientHeight;
+    booth.width = w * ratio;
+    booth.height = h * ratio;
+    const g = booth.getContext("2d");
+    g.scale(ratio, ratio);
+    drawCurtain(g, w, h, state.curtain, 1);
+    drawGarland(g, w, 1);
+  }
+
+  // Bekas ciuman lipstik
+  function drawKiss(g, x, y, size, angle, color, random) {
+    // Digambar di canvas terpisah dulu, supaya garis bibirnya bisa "dihapus"
+    // tanpa merusak gambar di belakangnya
+    const c = newCanvas(240, 200);
+    const k = c.getContext("2d");
+    k.translate(120, 90);
+    k.fillStyle = color;
+
+    k.beginPath(); // bibir atas
+    k.moveTo(-100, 0);
+    k.bezierCurveTo(-66, -34, -34, -66, 0, -40);
+    k.bezierCurveTo(34, -66, 66, -34, 100, 0);
+    k.bezierCurveTo(50, -8, 24, -2, 0, 2);
+    k.bezierCurveTo(-24, -2, -50, -8, -100, 0);
+    k.fill();
+
+    k.beginPath(); // bibir bawah
+    k.moveTo(-90, 12);
+    k.bezierCurveTo(-45, 8, 45, 8, 90, 12);
+    k.bezierCurveTo(56, 80, -56, 80, -90, 12);
+    k.fill();
+
+    // destination-out = mode penghapus, untuk garis-garis halus di bibir
+    k.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 34; i++) {
+      const sx = -95 + i * 5.8 + random() * 4;
+      k.lineWidth = 0.8 + random() * 2.6;
+      k.globalAlpha = 0.35 + random() * 0.6;
+      k.beginPath();
+      k.moveTo(sx, -60 + random() * 30);
+      k.quadraticCurveTo(sx * 0.9, 0, sx * 0.78, 30 + random() * 45);
+      k.stroke();
+    }
+
+    g.save(); // simpan posisi kuas
+    g.translate(x, y);
+    g.rotate(angle);
+    g.globalAlpha = 0.88;
+    g.drawImage(c, -size / 2, -size * 0.38, size, size * 0.83);
+    g.restore(); // balikin kuas seperti semula
+  }
+
+  // Sebelum ada foto: bilik kosong, ada kado di atas bangku
+  function drawEmptyBooth() {
+    const c = newCanvas(FRAME_W, FRAME_H);
+    const g = c.getContext("2d");
+    drawCurtain(g, FRAME_W, FRAME_H, "mocha", 2.4);
+
+    // Cahaya lampu dari depan
+    const light = g.createRadialGradient(220, 190, 20, 220, 200, 300);
+    light.addColorStop(0, "rgba(255,255,255,.42)");
+    light.addColorStop(1, "rgba(0,0,0,.3)");
+    g.fillStyle = light;
+    g.fillRect(0, 0, FRAME_W, FRAME_H);
+
+    // Bangku: tiang besi, lalu dudukan bundar
+    const metal = g.createLinearGradient(206, 0, 234, 0);
+    ["#222", "#ddd", "#555", "#1a1a1a"].forEach((color, i) => metal.addColorStop(i / 3, color));
+    g.fillStyle = metal;
+    g.fillRect(206, 385, 28, 80);
+    const seat = g.createLinearGradient(130, 0, 310, 0);
+    ["#2a2a2a", "#8a8a8a", "#3a3a3a", "#141414"].forEach((color, i) => seat.addColorStop(i / 3, color));
+    g.fillStyle = seat;
+    g.beginPath();
+    g.ellipse(220, 384, 92, 20, 0, 0, Math.PI * 2);
+    g.rect(128, 362, 184, 22);
+    g.fill();
+    g.fillStyle = "#6d6d6d";
+    g.beginPath();
+    g.ellipse(220, 362, 92, 20, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Kado: kotak kertas, dua sisi dengan terang berbeda
+    g.fillStyle = "rgba(0,0,0,.45)"; // bayangan di bangku
+    g.beginPath();
+    g.ellipse(226, 364, 74, 11, 0, 0, Math.PI * 2);
+    g.fill();
+    const paper = g.createLinearGradient(160, 0, 250, 0);
+    paper.addColorStop(0, "#c9c9c9");
+    paper.addColorStop(1, "#efefef");
+    g.fillStyle = paper;
+    g.fillRect(160, 268, 92, 96);
+    g.fillStyle = "#8b8b8b"; // sisi samping
+    g.beginPath();
+    g.moveTo(252, 268); g.lineTo(286, 256); g.lineTo(286, 350); g.lineTo(252, 364);
+    g.fill();
+    g.fillStyle = "#fafafa"; // sisi atas
+    g.beginPath();
+    g.moveTo(160, 268); g.lineTo(196, 256); g.lineTo(286, 256); g.lineTo(252, 268);
+    g.fill();
+
+    // Tali kado: satu garis dan simpul longgar
+    g.strokeStyle = "#262626";
+    g.lineWidth = 5;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(206, 364); g.lineTo(206, 268); g.lineTo(240, 256);
+    g.moveTo(160, 318); g.lineTo(252, 318); g.lineTo(286, 305);
+    g.stroke();
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(222, 262); g.bezierCurveTo(176, 208, 150, 250, 222, 262);
+    g.bezierCurveTo(268, 200, 300, 240, 222, 262);
+    g.moveTo(222, 262); g.quadraticCurveTo(196, 272, 186, 296);
+    g.moveTo(222, 262); g.quadraticCurveTo(250, 270, 256, 292);
+    g.stroke();
+    return c;
+  }
+  const emptyBooth = drawEmptyBooth();
+
+  // ============================================================
+  // 4. FOTO
+  // ============================================================
+
+  // Isi kotak dengan foto tanpa gepeng. Sisanya dipotong (crop).
+  function drawCover(g, photo, w, h) {
+    const scale = Math.max(w / photo.width, h / photo.height);
+    const pw = photo.width * scale;
+    const ph = photo.height * scale;
+    // 0.3 = ambil agak ke atas, karena wajah di selfie biasanya di atas
+    g.drawImage(photo, (w - pw) / 2, (h - ph) * 0.3, pw, ph);
+  }
+
+  // "Cuci film": potong foto, ubah warnanya, lalu tambah bintik-bintik film
+  function develop(photo, look) {
+    const c = newCanvas(FRAME_W, FRAME_H);
+    const g = c.getContext("2d");
+    drawCover(g, photo, FRAME_W, FRAME_H);
+    const image = g.getImageData(0, 0, FRAME_W, FRAME_H);
+    const p = image.data; // isinya berurutan: merah, hijau, biru, transparansi, merah, hijau...
+
+    for (let i = 0; i < p.length; i += 4) {
+      const x = (i / 4) % FRAME_W / FRAME_W - 0.5;
+      const y = Math.floor(i / 4 / FRAME_W) / FRAME_H - 0.5;
+      const corner = (x * x + y * y) * 85;          // pojok foto lebih gelap
+      const grain = (Math.random() - 0.5) * 34;     // bintik film
+      const gray = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11;
+
+      if (look === "colour") {
+        // Warna dipudarkan setengah ke abu-abu, lalu dibuat hangat
+        p[i] = (p[i] * 0.6 + gray * 0.4) * 0.86 + 44 + grain - corner;
+        p[i + 1] = (p[i + 1] * 0.6 + gray * 0.4) * 0.86 + 26 + grain - corner;
+        p[i + 2] = (p[i + 2] * 0.6 + gray * 0.4) * 0.74 + 30 + grain - corner;
+      } else {
+        // 1.35 = kontras. Overexposed dibuat jauh lebih terang.
+        const light = look === "flash" ? 176 : 136;
+        const v = (gray - 128) * 1.35 + light + grain - corner;
+        const warm = look === "sepia" ? [1.04, 0.87, 0.66] : [1, 0.985, 0.95];
+        p[i] = v * warm[0];
+        p[i + 1] = v * warm[1];
+        p[i + 2] = v * warm[2];
+      }
+    }
+    g.putImageData(image, 0, 0);
+    return c;
+  }
+
+  // ============================================================
+  // 5. CETAK STRIP
+  // ============================================================
+
+  // Tulis teks panjang jadi beberapa baris. Mengembalikan posisi y berikutnya.
+  function writeLines(g, text, x, y, maxWidth, lineHeight) {
+    let line = "";
+    for (const word of text.split(" ")) {
+      const longer = line ? line + " " + word : word;
+      if (line && g.measureText(longer).width > maxWidth) {
+        g.fillText(line, x, y);
+        y += lineHeight;
+        line = word;
+      } else {
+        line = longer;
+      }
+    }
+    g.fillText(line, x, y);
+    return y + lineHeight;
+  }
+
+  // Pilih ukuran tulisan tangan supaya kata terpanjang tetap muat di kertas
+  function setHandwriting(g, text, size, maxWidth) {
+    const widest = () => Math.max(...text.split(" ").map(word => g.measureText(word).width));
+    do {
+      g.font = size + 'px "Reenie Beanie", cursive';
+      size -= 4;
+    } while (widest() > maxWidth && size > 20);
+  }
+
+  // Noda cairan kimia dan goresan, seperti strip yang baru keluar dari mesin tua
+  function drawStains(g, w, h, amount, random) {
+    g.save();
+    for (let i = 0; i < amount * 8; i++) { // lelehan panjang di pinggir kertas
+      const r = 16 + random() * 34;
+      g.save();
+      g.translate(random() < 0.5 ? 0 : w, random() * h);
+      g.scale(1, 3 + random() * 5); // ditarik ke bawah supaya tidak bulat
+      const drip = g.createRadialGradient(0, 0, 0, 0, 0, r);
+      drip.addColorStop(0, "rgba(140,104,52,.26)");
+      drip.addColorStop(1, "rgba(140,104,52,0)");
+      g.fillStyle = drip;
+      g.fillRect(-r, -r, r * 2, r * 2);
+      g.restore();
+    }
+    g.strokeStyle = "#fff";
+    for (let i = 0; i < amount * 14; i++) { // goresan tipis
+      const x = random() * w, y = random() * h;
+      g.globalAlpha = 0.12 + random() * 0.3;
+      g.lineWidth = 0.6 + random();
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + (random() - 0.5) * 8, y + 40 + random() * 200);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // Sisi depan: empat foto, lalu noda, lalu ciuman.
+  // Yang digambar belakangan akan menutupi yang sebelumnya, seperti menumpuk stiker.
+  function drawFront() {
+    const g = front.getContext("2d");
+    const random = makeRandom(state.seed * 97 + 11);
+    const mess = state.mess / 10; // 0 = rapi, 1 = berantakan total
+
+    g.fillStyle = PAPER;
+    g.fillRect(0, 0, front.width, front.height);
+    frameTops.forEach((top, i) => {
+      const slip = (random() - 0.5) * 12 * mess; // mesin tua: fotonya agak geser
+      g.drawImage(state.edited[i], 20 + slip, top);
+    });
+    drawStains(g, front.width, front.height, mess, random);
+
+    // Ciuman di pinggir, supaya wajah kamu tidak ketutup
+    const spots = [[392, 1846], [66, 958]];
+    const kisses = mess > 0.8 ? 2 : mess > 0.5 ? 1 : 0;
+    for (let i = 0; i < kisses; i++) {
+      drawKiss(g, spots[i][0], spots[i][1], 150 + random() * 50, (random() - 0.5) * 1.1, RED, random);
+    }
+  }
+
+  // Sisi belakang: catatan buku dengan tulisan tangan
+  function drawBack() {
+    const g = back.getContext("2d");
+    const random = makeRandom(state.seed * 53 + 7);
+    const mess = state.mess / 10;
+    const today = new Date();
+    const date = [today.getDate(), today.getMonth() + 1, today.getFullYear() % 100]
+      .map(n => String(n).padStart(2, "0")).join(".");
+
+    g.fillStyle = "#f6f0e2";
+    g.fillRect(0, 0, back.width, back.height);
+    drawStains(g, back.width, back.height, mess * 0.8, random);
+
+    g.save();
+    g.translate(48, 190);
+    g.rotate(-0.035 - mess * 0.03);
+    g.textAlign = "left";
+    g.fillStyle = INK;
+    g.font = '66px "Reenie Beanie", cursive';
+    g.fillText(date, 0, 0);
+    let y = 150;
+    if ($("to").value) {
+      setHandwriting(g, "to " + $("to").value, 84, 380);
+      y = writeLines(g, "to " + $("to").value + ",", 0, y, 390, 80);
+    }
+    setHandwriting(g, $("title").value, 118, 380);
+    y = writeLines(g, $("title").value, 0, y + 50, 390, 94);
+    setHandwriting(g, $("author").value, 66, 380);
+    y = writeLines(g, $("author").value, 0, y - 14, 390, 60);
+    setHandwriting(g, $("note").value, 80, 380);
+    y = writeLines(g, $("note").value, 0, y + 70, 390, 72);
+    if ($("from").value) {
+      setHandwriting(g, "from " + $("from").value, 84, 380);
+      writeLines(g, "from " + $("from").value, 0, y + 40, 390, 80);
+    }
+    g.restore();
+
+    if (mess > 0.2) drawKiss(g, 290, 1500, 220, -0.22, RED, random);
+
+    // Ranting kecil di pojok atas
+    const corner = makeRandom(8);
+    drawSprig(g, 500, -10, 210, 2.5, corner);
+    drawSprig(g, 490, 10, 180, 2.0, corner);
+    drawSprig(g, 400, -20, 150, 2.2, corner);
+    drawBerry(g, 418, 46, 12);
+    drawBerry(g, 440, 56, 11);
+    drawBerry(g, 424, 68, 10);
+
+    // Nama kecil di bawah, seperti cetakan pabrik kertas foto
+    g.fillStyle = INK;
+    g.globalAlpha = 0.6;
+    g.textAlign = "left";
+    g.font = '35px "Pinyon Script", cursive';
+    g.fillText("Christmas Photobooth Bookmark", 46, 1828);
+    g.font = '400 24px Archivo, sans-serif';
+    g.fillText("@celtadenyaa", 48, 1868);
+    g.globalAlpha = 1;
+  }
+
+  // Cetak ulang dua sisi
+  function drawPrints() {
+    drawFront();
+    drawBack();
+    $("mini").getContext("2d").drawImage(front, 0, 0, 240, 960); // strip kecil di dalam bilik
+  }
+
+  // Cuci satu foto. Kalau belum ada fotonya, pakai bilik kosong.
+  function developSlot(i) {
+    state.edited[i] = develop(state.photos[i] || emptyBooth, state.look);
+  }
+
+  // Gambar ulang strip dan tombol. Dipanggil setiap ada perubahan.
+  function render() {
+    drawPrints();
+    const next = state.photos.indexOf(null); // foto kosong berikutnya, -1 = sudah penuh
+    const taken = next === -1 ? 4 : next;
+    $("camera").textContent = ["Step into the booth", "Take photo 2 of 4", "Take photo 3 of 4", "Take photo 4 of 4", "Take them again"][taken];
+    $("redo").hidden = taken === 0;
+    $("redoLive").hidden = taken === 0;
+    for (const b of $("looks").children) b.setAttribute("aria-pressed", b.dataset.value === state.look);
+    for (const b of $("curtains").children) b.setAttribute("aria-pressed", b.dataset.value === state.curtain);
+  }
+
+  // ============================================================
+  // 6. KAMERA: butuh alamat https atau localhost
+  // ============================================================
+
+  // Minta izin kamera lalu tampilkan videonya
+  async function openCamera() {
+    if (phoneMode) return $("phoneCamera").click();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      $("video").srcObject = stream;
+      $("cameraBox").showModal();
+      await $("video").play();
+      finished = false;
+      $("cameraStatus").textContent = "";
+      updateBooth();
+    } catch {
+      closeCamera();
+      // Di HP masih ada cara lain: aplikasi kamera bawaan
+      if (matchMedia("(pointer: coarse)").matches) {
+        phoneMode = true;
+        $("cameraStatus").textContent = "Live view can't open here, so use your phone's camera. Tap the button again, once for each photo.";
+      } else {
+        $("cameraStatus").textContent = "The camera didn't open. Allow camera access, or open this page in Chrome or Safari.";
+      }
+    }
+  }
+
+  // Salin gambar ke canvas baru. Kalau mirror true, gambarnya dibalik kiri-kanan.
+  function copyPicture(source, w, h, mirror) {
+    const c = newCanvas(w, h);
+    const g = c.getContext("2d");
+    if (mirror) {
+      g.translate(w, 0); // pindah ke ujung kanan...
+      g.scale(-1, 1);    // ...lalu menggambar ke arah kiri
+    }
+    g.drawImage(source, 0, 0, w, h);
+    return c;
+  }
+
+  // Terima satu foto dari aplikasi kamera HP
+  async function addPhoneShot(file) {
+    const url = URL.createObjectURL(file); // alamat sementara, cuma ada di HP kamu
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode(); // tunggu sampai fotonya siap
+      const scale = Math.min(1, 1200 / Math.max(img.width, img.height)); // dikecilkan supaya ringan
+      addShot(copyPicture(img, Math.round(img.width * scale), Math.round(img.height * scale), MIRROR_PHONE));
+      $("cameraStatus").textContent = "";
+      front.scrollIntoView({ block: "center" }); // langsung perlihatkan stripnya
+    } catch {
+      $("cameraStatus").textContent = "That photo didn't work. Take it again.";
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // Tempel satu foto baru ke strip. Kalau stripnya sudah penuh, mulai strip baru.
+  function addShot(photo) {
+    if (!state.photos.includes(null)) clearStrip();
+    const i = state.photos.indexOf(null);
+    state.photos[i] = photo;
+    developSlot(i);
+    render();
+  }
+
+  // Buang foto terakhir supaya bisa diulang
+  function removeLast() {
+    const next = state.photos.indexOf(null);
+    const last = next === -1 ? 3 : next - 1;
+    if (last < 0) return;
+    state.photos[last] = null;
+    developSlot(last);
+    finished = false;
+    render();
+  }
+
+  // Kosongkan strip
+  function clearStrip() {
+    state.photos = [null, null, null, null];
+    state.photos.forEach((photo, i) => developSlot(i));
+  }
+
+  // Ubah tulisan dan tombol di dalam bilik sesuai jumlah foto
+  function updateBooth() {
+    const next = state.photos.indexOf(null);
+    if (finished) {
+      $("shoot").textContent = "Done";
+      $("shots").textContent = "That's your strip.";
+    } else if (next <= 0) {
+      $("shoot").textContent = "Start";
+      $("shots").textContent = "Only the first photo has a countdown.";
+    } else {
+      $("shoot").textContent = `Take photo ${next + 1}`;
+      $("shots").textContent = "It goes off when you don't expect it.";
+    }
+  }
+
+  // Matikan kamera. Penting untuk privasi: lampu kameranya ikut mati.
+  function closeCamera() {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    if ($("cameraBox").open) $("cameraBox").close();
+  }
+
+  // Berhenti sebentar. Contoh: await wait(800) = tunggu 0,8 detik
+  function wait(ms) {
+    return new Promise(done => setTimeout(done, ms));
+  }
+
+  // Jepret! Ambil satu gambar dari video, sama persis seperti di layar
+  function snap() {
+    const video = $("video");
+    const picture = copyPicture(video, video.videoWidth, video.videoHeight, MIRROR_LIVE);
+
+    // Nyalakan kilatan. offsetWidth dibaca supaya animasinya bisa diulang dari awal
+    $("flash").classList.remove("on");
+    $("flash").offsetWidth;
+    $("flash").classList.add("on");
+    return picture;
+  }
+
+  // Ambil SATU foto, lalu berhenti supaya kamu bisa lihat hasilnya di strip.
+  // Foto pertama pakai hitung mundur. Sisanya di waktu acak, supaya candid.
+  async function takeOne() {
+    if (finished) return closeCamera();
+    const first = state.photos.indexOf(null) <= 0; // strip kosong atau mulai strip baru
+    $("shoot").disabled = $("redoLive").disabled = true;
+
+    if (first) {
+      for (const n of [3, 2, 1]) {
+        $("count").textContent = n;
+        await wait(800);
+      }
+      $("count").textContent = "";
+    } else {
+      $("shots").textContent = "Any second now";
+      await wait(900 + Math.random() * 2600);
+    }
+
+    if (stream) { // jangan jepret kalau kameranya sudah ditutup
+      addShot(snap());
+      finished = !state.photos.includes(null);
+    }
+    $("shoot").disabled = $("redoLive").disabled = false;
+    updateBooth();
+  }
+
+  // ============================================================
+  // 7. SIMPAN
+  // ============================================================
+
+  // Tempel satu strip ke gambar lain, dengan bayangan
+  function placePrint(g, print, x, y, height, angle) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.shadowColor = "rgba(50,35,15,.45)";
+    g.shadowBlur = 40;
+    g.shadowOffsetX = 12;
+    g.shadowOffsetY = 24;
+    g.drawImage(print, -height / 8, -height / 2, height / 4, height);
+    g.restore();
+  }
+
+  // Bikin gambar ukuran Story Instagram (1080 x 1920)
+  function makeStory() {
+    const c = newCanvas(1080, 1920);
+    const g = c.getContext("2d");
+    drawCurtain(g, 1080, 1920, state.curtain, 2.3);
+    drawGarland(g, 1080, 2.3);
+    placePrint(g, back, 762, 1030, 1600, 0.035);
+    placePrint(g, front, 318, 1005, 1600, -0.025);
+    return c;
+  }
+
+  // Depan dan belakang bersebelahan: print, lipat di tengah, lem. Jadi bookmark!
+  function makeBookmark() {
+    const c = newCanvas(front.width * 2, front.height);
+    const g = c.getContext("2d");
+    g.drawImage(front, 0, 0);
+    g.drawImage(back, front.width, 0);
+    return c;
+  }
+
+  // Tampilkan gambarnya, supaya bisa ditekan lama lalu disimpan
+  function showResult(blob) {
+    const old = $("result").src;
+    if (old.startsWith("blob:")) URL.revokeObjectURL(old);
+    $("result").src = URL.createObjectURL(blob);
+    $("resultBox").showModal();
+  }
+
+  // Ubah canvas jadi file PNG, lalu simpan dengan cara yang tersedia
+  async function saveImage(canvas, filename) {
+    const blob = await new Promise(done => canvas.toBlob(done, "image/png"));
+    if (!blob) return say("The picture couldn't be made. Try again.");
+
+    // Cara 1: dibuka di dalam Claude
+    if (window.claude) {
+      if (!downloads) return showResult(blob);
+      try {
+        await downloads.save({ filename, data: blob });
+        say("Saved. Don't forget to tag me!");
+      } catch {
+        showResult(blob);
+      }
+      return;
+    }
+
+    // Cara 2: di HP, buka menu bagikan (bisa langsung ke Instagram)
+    const file = new File([blob], filename, { type: "image/png" });
+    const isPhone = matchMedia("(pointer: coarse)").matches;
+    if (isPhone && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+      } catch (error) {
+        if (error.name !== "AbortError") showResult(blob); // AbortError = kamu sendiri yang batal
+      }
+      return;
+    }
+    if (isPhone) return showResult(blob);
+
+    // Cara 3: di laptop, langsung download
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+    say("Saved to your downloads. Don't forget to tag me!");
+  }
+
+  // ============================================================
+  // 8. TOMBOL: kalau ini diklik, jalankan itu
+  // ============================================================
+
+  // Bikin deretan tombol pilihan dari data di atas
+  function makeButtons(id, options) {
+    $(id).innerHTML = Object.entries(options)
+      .map(([value, o]) => `<button class="btn" data-value="${value}">${o}</button>`)
+      .join("");
+  }
+  makeButtons("looks", looks);
+  makeButtons("curtains", curtains);
+
+  $("looks").addEventListener("click", e => {
+    if (!e.target.dataset.value) return;
+    state.look = e.target.dataset.value;
+    state.photos.forEach((photo, i) => developSlot(i));
+    render();
+  });
+
+  $("curtains").addEventListener("click", e => {
+    if (!e.target.dataset.value) return;
+    state.curtain = e.target.dataset.value;
+    drawBooth();
+    render();
+  });
+
+  for (const id of ["to", "title", "author", "note", "from"]) $(id).addEventListener("input", drawBack);
+  $("mess").addEventListener("input", () => { state.mess = Number($("mess").value); drawPrints(); });
+  $("shuffle").addEventListener("click", () => { state.seed++; drawPrints(); });
+
+  // Ketuk strip untuk masuk ke bilik
+  front.addEventListener("click", openCamera);
+
+  $("reset").addEventListener("click", () => {
+    clearStrip();
+    say("");
+    render();
+  });
+
+  if (MIRROR_LIVE) $("video").style.transform = "scaleX(-1)";
+  $("phoneCamera").addEventListener("change", async () => {
+    const file = $("phoneCamera").files[0];
+    if (file) await addPhoneShot(file);
+    $("phoneCamera").value = ""; // dikosongkan supaya bisa dipakai lagi
+  });
+  $("camera").addEventListener("click", openCamera);
+  $("shoot").addEventListener("click", takeOne);
+  $("redoLive").addEventListener("click", () => { removeLast(); updateBooth(); });
+  $("redo").addEventListener("click", () => { removeLast(); openCamera(); });
+  $("closeCamera").addEventListener("click", closeCamera);
+  $("cameraBox").addEventListener("close", closeCamera);
+  $("closeResult").addEventListener("click", () => $("resultBox").close());
+
+  $("saveStrip").addEventListener("click", () => saveImage(makeBookmark(), "christmas-bookmark.png"));
+  $("saveStory").addEventListener("click", () => saveImage(makeStory(), "christmas-story.png"));
+
+  // ============================================================
+  // 9. MULAI!
+  // ============================================================
+
+  // Siapkan alat simpan file kalau halaman ini dibuka di Claude
+  if (window.claude?.use) window.claude.use("downloads").then(tool => { downloads = tool; });
+
+  const boothWatcher = new ResizeObserver(drawBooth); // ukuran layar berubah = gambar ulang bilik
+  boothWatcher.observe($("booth"));
+
+  state.photos.forEach((photo, i) => developSlot(i));
+  render();
+
+  // Canvas tidak menunggu font, jadi kita muat dulu lalu gambar sekali lagi
+  Promise.all([
+    document.fonts.load('58px "Reenie Beanie"'),
+    document.fonts.load('44px "Pinyon Script"'),
+    document.fonts.load('24px Archivo'),
+  ]).finally(() => { drawBooth(); drawPrints(); });
+}
+</script>
+</body>
+</html>
